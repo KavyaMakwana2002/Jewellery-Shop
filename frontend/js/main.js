@@ -51,12 +51,45 @@
     const toggle = $("#navToggle");
     const links = $("#navLinks");
     if (!toggle || !links) return;
-    toggle.addEventListener("click", () => {
-      const open = links.classList.toggle("open");
+
+    /* contact strip inside the full-screen menu */
+    if (!links.querySelector(".nav-overlay-foot")) {
+      const foot = document.createElement("div");
+      foot.className = "nav-overlay-foot";
+      foot.innerHTML = `
+        <div>
+          <span class="nav-foot-label">Visit</span>
+          <p data-contact="address"></p>
+        </div>
+        <div>
+          <span class="nav-foot-label">Talk to us</span>
+          <a data-contact="phone" href="#"></a>
+          <a data-contact="email" href="#"></a>
+        </div>`;
+      links.appendChild(foot);
+      initContacts();
+    }
+
+    Array.from(links.children)
+      .filter((el) => el.tagName === "A")
+      .forEach((a, i) => a.style.setProperty("--i", i));
+
+    const setOpen = (open) => {
+      document.body.classList.toggle("nav-open", open);
+      links.classList.toggle("open", open);
       toggle.setAttribute("aria-expanded", String(open));
-    });
+      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    };
+
+    toggle.addEventListener("click", () => setOpen(!links.classList.contains("open")));
+
     links.addEventListener("click", (e) => {
-      if (e.target.closest("a")) links.classList.remove("open");
+      if (e.target === links) setOpen(false);
+      else if (e.target.closest("a") && !e.target.closest(".nav-overlay-foot")) setOpen(false);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && links.classList.contains("open")) setOpen(false);
     });
   }
 
@@ -80,6 +113,25 @@
     );
     els.forEach((el) => io.observe(el));
   }
+
+  /* FAQ accordion – single open, collapsible (works for any .acc group) */
+  document.addEventListener("click", (e) => {
+    const trigger = e.target.closest(".acc-trigger");
+    if (!trigger) return;
+    const item = trigger.closest(".acc-item");
+    const group = trigger.closest(".acc");
+    if (!item || !group) return;
+    const wasOpen = item.classList.contains("open");
+    $$(".acc-item", group).forEach((i) => {
+      i.classList.remove("open");
+      const t = $(".acc-trigger", i);
+      if (t) t.setAttribute("aria-expanded", "false");
+    });
+    if (!wasOpen) {
+      item.classList.add("open");
+      trigger.setAttribute("aria-expanded", "true");
+    }
+  });
 
   /* ---------- page renderers ---------- */
 
@@ -202,6 +254,29 @@
         )
       )
       .join("");
+
+    /* pop-up on scroll – each tile rises with a slight bounce */
+    const items = $$(".gallery-item", grid);
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!("IntersectionObserver" in window) || reduceMotion) {
+      items.forEach((el) => el.classList.add("in"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("in");
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.15, rootMargin: "0px 0px -40px 0px" }
+    );
+    items.forEach((el, i) => {
+      el.style.transitionDelay = `${(i % 3) * 90}ms`;
+      io.observe(el);
+    });
   }
 
   /* ---------- boot ---------- */
