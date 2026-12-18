@@ -147,17 +147,30 @@
     const grid = $("#collectionGrid");
     if (!col || !grid) return;
     grid.innerHTML = col.categories
-      .map(
-        (cat) => `<a class="category-card" href="category.html?c=${key}&cat=${enc(cat.name)}">
-          <div class="ph"><span class="ph-mark">SJ</span><em>${col.short}</em></div>
+      .map((cat) => {
+        /* Drop a photo named cover.jpg into the matching images folder,
+           e.g. public/images/Gold Jewellery/Necklace Sets/cover.jpg */
+        const cover = `public/images/${col.name}/${cat.name}/cover`;
+        return `<a class="category-card" href="category.html?c=${key}&cat=${enc(cat.name)}">
+          <div class="ph"><img src="${cover}.jpg" alt="${cat.name}" loading="lazy" data-cover="${cover}"><span class="ph-mark">SJ</span><em>${col.short}</em></div>
           <div class="category-info">
             <h3>${cat.name}</h3>
             <p>${cat.subs.slice(0, 4).join(" &middot; ")}${cat.subs.length > 4 ? " &hellip;" : ""}</p>
             <span class="go">View Designs &rarr;</span>
           </div>
-        </a>`
-      )
+        </a>`;
+      })
       .join("");
+
+    /* try cover.jpg, then .jpeg, .png, .webp – hide if none exists */
+    $$("img[data-cover]", grid).forEach((img) => {
+      const exts = ["jpeg", "png", "webp"];
+      img.addEventListener("error", () => {
+        const ext = exts.shift();
+        if (ext) img.src = `${img.dataset.cover}.${ext}`;
+        else img.remove();
+      });
+    });
   }
 
   function renderCategory() {
