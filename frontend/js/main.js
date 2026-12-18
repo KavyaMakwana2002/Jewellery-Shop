@@ -17,7 +17,7 @@
       <div class="ph"><span class="ph-mark">SJ</span><em>${p.sub}</em></div>
       <div class="product-info">
         <h3>${p.name}</h3>
-        <p>${p.code} &middot; ${p.purity} &middot; ${p.weight}</p>
+        <p>${p.purity} &middot; ${p.weight}</p>
       </div>
     </a>`;
   }
@@ -230,7 +230,6 @@
 
     document.title = `${p.name} | ${SITE.name}`;
     $("#productName").textContent = p.name;
-    $("#productCode").textContent = `${p.code} · ${col.name}`;
     $("#productPurity").textContent = p.purity;
     $("#productWeight").textContent = p.weight;
     $("#productStones").textContent = p.stones || "Plain";
@@ -240,7 +239,7 @@
 
     const wa = $("#productWa");
     if (wa) {
-      wa.href = waLink(`Hello ${SITE.name}, I am interested in "${p.name}" (${p.code}). Please share details.`);
+      wa.href = waLink(`Hello ${SITE.name}, I am interested in "${p.name}". Please share details.`);
       wa.target = "_blank";
       wa.rel = "noopener";
     }
@@ -309,4 +308,26 @@
     if (page === "product") renderProduct();
     if (page === "gallery") renderGallery();
   });
+
+  /* Collection cards (home / collections hub) – photo from public/images/<Collection>/cover.* */
+  (function initCollectionCovers() {
+    $$(".collection-card").forEach((card) => {
+      const key = (card.getAttribute("href") || "").replace("-jewellery.html", "");
+      const col = COLLECTIONS[key];
+      if (!col) return;
+      const img = new Image();
+      img.className = "collection-cover";
+      img.alt = "";
+      const base = `public/images/${col.name}/cover`;
+      const exts = ["jpg", "jpeg", "png", "webp"];
+      const tryNext = () => {
+        const ext = exts.shift();
+        if (ext) img.src = `${base}.${ext}`;
+      };
+      img.addEventListener("load", () => card.classList.add("has-cover"));
+      img.addEventListener("error", tryNext);
+      tryNext();
+      card.prepend(img);
+    });
+  })();
 })();
